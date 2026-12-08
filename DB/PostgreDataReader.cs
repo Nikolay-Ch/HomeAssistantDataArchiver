@@ -19,26 +19,26 @@ public class PostgreDataReader(IOptions<PostgresOptions> options, ILogger<Postgr
 
     public async Task<NpgsqlConnection> OpenConnection(CancellationToken token)
     {
-        logger?.LogTrace("{methodName} - start", nameof(OpenConnection));
+        logger?.LogTrace($"{nameof(OpenConnection)} - start");
 
         var connection = new NpgsqlConnection(PgConnectionString);
         await connection.OpenAsync(token);
 
-        logger?.LogTrace("{methodName} - end", nameof(OpenConnection));
+        logger?.LogTrace($"{nameof(OpenConnection)} - start");
 
         return connection;
     }
 
     public async Task<DbDataReader> GetStatesSince(NpgsqlConnection connection, double lastTs, CancellationToken token)
     {
-        logger?.LogTrace("{methodName} - start", nameof(GetStatesSince));
+        logger?.LogTrace($"{nameof(GetStatesSince)} - start");
 
         string sql = DatabaseQuerires.GetPostgreReadStateQuery();
 
         var cmd = new NpgsqlCommand(sql, connection);
         cmd.Parameters.AddWithValue("lastTs", lastTs - 300); // отнимаем 5 минут - на всякий случай, вдруг - что-то не учли в прошлый раз...
 
-        logger?.LogTrace("{methodName} - end", nameof(GetStatesSince));
+        logger?.LogTrace($"{nameof(GetStatesSince)} - start");
 
         return await cmd.ExecuteReaderAsync(CommandBehavior.SequentialAccess, token);
     }
@@ -46,7 +46,7 @@ public class PostgreDataReader(IOptions<PostgresOptions> options, ILogger<Postgr
     public async IAsyncEnumerable<IDictionary<string, object?>>
         ToDictionaryEnumerable(DbDataReader reader, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        logger?.LogTrace("{methodName} - start", nameof(ToDictionaryEnumerable));
+        logger?.LogTrace($"{nameof(ToDictionaryEnumerable)} - start");
 
         while (await reader.ReadAsync(cancellationToken))
         {
@@ -58,6 +58,6 @@ public class PostgreDataReader(IOptions<PostgresOptions> options, ILogger<Postgr
             yield return row;
         }
 
-        logger?.LogTrace("{methodName} - end", nameof(ToDictionaryEnumerable));
+        logger?.LogTrace($"{nameof(ToDictionaryEnumerable)} - start");
     }
 }

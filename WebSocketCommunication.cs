@@ -6,11 +6,13 @@ namespace HomeAssistantDataArchiver
 {
     internal class WebSocketCommunication(Uri uri, ILogger<WebSocketCommunication> logger)
     {
+        #pragma warning disable IDE1006 // Naming Styles
         private class HaResponse
         {
             public bool success { get; set; }
             public List<JsonElement>? result { get; set; }
         }
+        #pragma warning restore IDE1006 // Naming Styles
 
         public string Token { get; set; } = "";
 
@@ -49,10 +51,12 @@ namespace HomeAssistantDataArchiver
             return ws;
         }
 
-
-        public async Task ReadData(CancellationToken cancellationToken)
+        /*public async Task ReadData(CancellationToken cancellationToken)
         {
             using var ws = await OpenConnection(cancellationToken);
+
+            if (ws == null)
+
 
             await Send(ws, new { id = 1, type = "config/entity_registry/list" }, cancellationToken);
             var entities = JsonSerializer.Deserialize<HaResponse>(await Receive(ws, cancellationToken));
@@ -65,7 +69,7 @@ namespace HomeAssistantDataArchiver
 
             await Send(ws, new { id = 4, type = "config/floor_registry/list" }, cancellationToken);
             var floors = JsonSerializer.Deserialize<HaResponse>(await Receive(ws, cancellationToken));
-        }
+        }*/
 
     }
 }

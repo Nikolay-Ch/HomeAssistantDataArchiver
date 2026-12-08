@@ -21,9 +21,9 @@ public class DbMethods(
 
     public async Task MigrateEntitiesAsync(HomeAssistantWebSocketClient ws, CancellationToken cancellationToken)
     {
-        logger?.LogTrace("{methodName} - start", nameof(MigrateEntitiesAsync));
+        logger?.LogTrace($"{nameof(MigrateEntitiesAsync)} - start");
 
-        var chConn = await clickHouseDataManipulator.OpenClickHouseConnection(cancellationToken);
+        using var chConn = await clickHouseDataManipulator.OpenClickHouseConnection(cancellationToken);
 
         foreach (var hatt in Enum.GetValues<HomeAssistantTableType>())
         {
@@ -36,12 +36,12 @@ public class DbMethods(
             await StoreDataToClickHouse(hatt, chConn, dataToStore, cancellationToken);
         }
 
-        logger?.LogTrace("{methodName} - end", nameof(MigrateEntitiesAsync));
+        logger?.LogTrace($"{nameof(MigrateEntitiesAsync)} - end");
     }
 
     public async Task MigrateWithProgressAsync(CancellationToken cancellationToken)
     {
-        logger?.LogTrace("{methodName} - start", nameof(MigrateWithProgressAsync));
+        logger?.LogTrace($"{nameof(MigrateWithProgressAsync)} - start");
 
         using var pgConn = await postgreDataReader.OpenConnection(cancellationToken);
 
@@ -60,7 +60,7 @@ public class DbMethods(
 
         logger?.LogInformation("Migration completed successfully at: {time}!", DateTimeOffset.Now);
 
-        logger?.LogTrace("{methodName} - end", nameof(MigrateWithProgressAsync));
+        logger?.LogTrace($"{nameof(MigrateWithProgressAsync)} - start");
     }
 
     private async Task StoreDataToClickHouse(
