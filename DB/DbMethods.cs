@@ -110,6 +110,8 @@ public class DbMethods(
 
     private object?[] FillData(IDictionary<string, object?> row, HomeAssistantTableType homeAssistantTableType)
     {
+        row = NormalizeRow(row, homeAssistantTableType);
+
         switch (homeAssistantTableType)
         {
             case HomeAssistantTableType.Entity:
@@ -129,7 +131,7 @@ public class DbMethods(
                     (string?)row["translation_key"],
                     (string?)row["disabled_by"],
                     (string?)row["hidden_by"],
-                    (bool)row["has_entity_name"]!,
+                    row["has_entity_name"] is true,
                     JsonSerializer.Deserialize<string[]>(row["labels"]?.ToString() ?? "[]") ?? [],
                     JsonSerializer.Deserialize<Dictionary<string, string>>(row["categories"]?.ToString() ?? "{}") ?? [],
                     row["options"]?.ToString() ?? "{}",
@@ -176,7 +178,7 @@ public class DbMethods(
 
             case HomeAssistantTableType.Floor:
                 return [
-                    row["floor_id"] ?.ToString(),
+                    row["floor_id"]?.ToString(),
                     row["name"]?.ToString(),
                     Convert.ToSByte(row["level"] ?? 0),
                     row["icon"]?.ToString(),
@@ -208,6 +210,39 @@ public class DbMethods(
             default:
                 throw new NotSupportedException();
         }
+    }
+
+    // Причина именно такого решения (NormalizeRow вместо замены row["key"] на TryGetValue в FillData):
+    // Краш KeyNotFoundException ('manufacturer' и др.) возникал потому, что Home Assistant WebSocket
+    // (config/*_registry/list) возвращает не все ключи для каждой записи — опциональные поля просто
+    // отсутствуют в JSON, и ToDictionaryEnumerable их не добавляет в словарь. Индексатор row["key"]
+    // бросает KeyNotFoundException для отсутствующего ключа (в отличие от TryGetValue).
+    //
+    // Вариант «обернуть каждое обращение в GetValue/TryGetValue» размазывает знание о том, какие
+    // ключи могут отсутствовать, по ~60 строкам FillData и легко рассинхронизируется при добавлении
+    // новых полей. Поэтому выбран точечный NormalizeRow: перед switch один раз дополняем словарь
+    // всеми ожидаемыми для данного tableType ключами (со значением null), а тело FillData остаётся
+    // прежним — индексатор + ??/null-coalescing уже корректно обрабатывают null. Это держит знание
+    // о «возможных отсутствующих ключах» в одном месте и не трогает логику заполнения колонок.
+    private static IDictionary<string, object?> NormalizeRow(IDictionary<string, object?> row, HomeAssistantTableType tableType)
+    {
+        var keys = tableType switch
+        {
+            HomeAssistantTableType.Entity => ["entity_id", "id", "unique_id", "device_id", "area_id", "config_entry_id", "config_subentry_id", "name", "original_name", "icon", "platform", "entity_category", "translation_key", "disabled_by", "hidden_by", "has_entity_name", "labels", "categories", "options", "created_at", "modified_at"],
+            HomeAssistantTableType.Device => ["id", "name", "name_by_user", "manufacturer", "model", "model_id", "sw_version", "hw_version", "serial_number", "area_id", "via_device_id", "identifiers", "connections", "labels", "created_at", "modified_at"],
+            HomeAssistantTableType.Area => ["area_id", "name", "icon", "picture", "floor_id", "temperature_entity_id", "humidity_entity_id", "aliases", "labels", "created_at", "modified_at"],
+            HomeAssistantTableType.Floor => ["floor_id", "name", "level", "icon", "aliases", "created_at", "modified_at"],
+            HomeAssistantTableType.State => ["last_updated_ts", "entity_id", "state", "shared_attrs"],
+            _ => Array.Empty<string>()
+        };
+
+        foreach (var key in keys)
+        {
+            if (!row.ContainsKey(key))
+                row[key] = null;
+        }
+
+        return row;
     }
 
     (string Type, object? Val) ParseState(string? state, CultureInfo ci)
